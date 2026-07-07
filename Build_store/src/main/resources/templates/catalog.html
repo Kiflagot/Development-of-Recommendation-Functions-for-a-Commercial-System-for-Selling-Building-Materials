@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8"/>
+<title>Підбір Будівельних Матеріалів</title>
+<style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f4f4f4;
+    }
+    header {
+      background-color: #2a4d69;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    nav {
+      background-color: #4b86b4;
+      display: flex;
+      justify-content: center;
+      padding: 10px;
+    }
+    nav a {
+      color: white;
+      text-decoration: none;
+      margin: 0 15px;
+      font-weight: bold;
+    }
+    nav a:hover {
+      text-decoration: underline;
+    }
+
+    .breadcrumb {
+      padding: 15px 30px;
+      font-size: 14px;
+      color: #333;
+      background-color: #f9f9f9;
+    }
+
+    .breadcrumb a {
+      color: #000;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .breadcrumb a:hover {
+      text-decoration: underline;
+    }
+
+    main {
+      display: flex;
+      padding: 30px;
+    }
+
+    .sidebar {
+      width: 320px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    .section {
+      margin-bottom: 30px;
+    }
+
+    .section h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 5px;
+    }
+
+    .option {
+      display: block;
+      margin: 6px 0;
+      font-size: 14px;
+    }
+
+    .results {
+      flex: 1;
+      margin-left: 30px;
+      background: white;
+      padding: 20px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    .item {
+      background-color: #f9f9f9;
+      border: 1px solid #ddd;
+      padding: 15px;
+      margin-bottom: 15px;
+      border-radius: 5px;
+    }
+
+    .details-button {
+      display: inline-block;
+      margin-top: 10px;
+      background-color: #63ace5;
+      color: white;
+      padding: 8px 15px;
+      text-decoration: none;
+      border-radius: 5px;
+    }
+
+    .details-button:hover {
+      background-color: #3c8dbc;
+    }
+
+    .item .content-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .item .content-row p {
+      margin: 0;
+      flex: 1;
+      padding-right: 10px;
+    }
+
+    .item .details-button {
+      white-space: nowrap;
+      margin-left: 20px;
+    }
+
+    .range-output {
+      font-weight: bold;
+      margin-top: 5px;
+      font-size: 14px;
+    }
+</style>
+<script>
+  function updatePriceRange() {
+    const min = document.getElementById('minPrice').value;
+    const max = document.getElementById('maxPrice').value;
+    document.getElementById('priceOutput').innerText = "від " + min + " до " + max + " грн";
+  }
+
+  function toggleSidebar() {
+    const panel = document.getElementById("filterPanel");
+    panel.style.display = panel.style.display === "none" ? "block" : "none";
+  }
+
+function toggleSecondSidebar() {
+  const panel = document.getElementById("recommendationPanel");
+  panel.style.display = panel.style.display === "none" ? "block" : "none";
+}
+</script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const recommendForm = document.getElementById('recommendForm');
+      const breadcrumbBlock = document.getElementById('breadcrumbBlock');
+
+      if (recommendForm) {
+        recommendForm.addEventListener('submit', function (event) {
+          const workTypeCheckboxes = recommendForm.querySelectorAll('input[name="workType"]:checked');
+          let selected = false;
+          workTypeCheckboxes.forEach(checkbox => {
+            if (checkbox.value === "Внутрішні роботи") {
+              selected = true;
+            }
+          });
+
+          if (selected) {
+            breadcrumbBlock.style.display = "block"; // ✅ Показати
+          } else {
+            breadcrumbBlock.style.display = "none"; // ❌ Приховати
+          }
+          // 👉 Немає event.preventDefault() — буде звичайний сабміт
+        });
+      }
+    });
+  </script>
+</head>
+<body>
+<header>
+<h1>Каталог Будівельних Товарів</h1>
+<p>Оберіть товари, що вас цікавлять</p>
+</header>
+<nav>
+  <a href="/Buildstore">Головна</a>
+  <a href="/Buildstore/catalog">Каталог товарів</a>
+  <div th:if="${isAdmin}">
+    <a href="/Buildstore/admin/stock">Адміністрування</a>
+  </div>
+  <div th:if="${isRegistratedUser}">
+    <a href="/Buildstore/logout">Вийти</a>
+  </div>
+</nav>
+<div th:if="${breadcrumbType == 'internal'}" class="breadcrumb">
+  <a href="#">Будівельно-конструктивні матеріали</a>
+  <a href="#">Інженерні комунікації</a>
+  <span>Сантехнічне обладнання</span>
+</div>
+
+<div th:if="${breadcrumbType == 'external'}" class="breadcrumb">
+  <a href="#">Будівельно-конструктивні матеріали</a>
+  <a href="#">Системи електропостачання та монтажні матеріали</a>
+  <span>Матеріали для зовнішніх інженерних систем</span>
+</div>
+<!-- Кнопка розгортання анкети -->
+<button onclick="toggleSidebar()" style="margin: 20px;">🔽 Фільтрувати матеріали</button>
+<button onclick="toggleSecondSidebar()" style="margin: 20px;" th:if="${isRegistratedUser}">📊 Рекомендувати матеріали</button>
+<main>
+  <aside class="sidebar" id="recommendationPanel" style="display: none;">
+    <form id="recommendForm" method="post" action="/Buildstore/catalog/recommend">
+      <div class="filters">
+        <div class="filter-section">
+          <div class="filter-group" style="display: flex; justify-content: space-between; align-items: center;">
+            <h4 style="margin: 0;">Тип робіт</h4>
+            <button type="submit" style="padding: 5px 10px; background-color: #63ace5; color: white; border: none; border-radius: 5px; cursor: pointer;">Пошук</button>
+          </div>
+          <label class="filter-option" style="display: block;">
+            Внутрішні роботи <input type="checkbox" name="workType" value="Внутрішні роботи"/>
+          </label>
+          <label class="sub-option-black" style="display: block; margin-left: 20px;">
+            <input type="checkbox" name="workZone" value="Кухня"/> Кухня
+          </label>
+          <label class="sub-option-black" style="display: block; margin-left: 20px;">
+            <input type="checkbox" name="workZone" value="Санвузол"/> Санвузол
+          </label>
+          <label class="sub-option-black" style="display: block; margin-left: 20px;">
+            <input type="checkbox" name="workZone" value="Житлове приміщення"/> Житлове приміщення
+          </label>
+          <label class="filter-option" style="display: block;">
+            Зовнішні роботи <input type="checkbox" name="workType" value="Зовнішні роботи"/>
+          </label>
+          <label class="sub-option" style="display: block; margin-left: 20px;">
+            <input type="checkbox" name="workZone" value="Фасадна частина будівлі"/> Фасадна частина будівлі
+          </label>
+          <label class="sub-option" style="display: block; margin-left: 20px;">
+            <input type="checkbox" name="workZone" value="Траси інженерних комунікацій"/> Траси інженерних комунікацій
+          </label>
+          <label class="sub-option" style="display: block; margin-left: 20px;">
+            <input type="checkbox" name="workZone" value="Ділянка твердого покриття"/> Ділянка твердого покриття
+          </label>
+
+          <div class="filter-group">
+            <h4>Зміст робіт</h4>
+            <label class="filter-option" style="display: block;">
+              <input type="checkbox" name="workContent" value="Електромонтажні роботи"/> Електромонтажні роботи
+            </label>
+            <label class="filter-option" style="display: block;">
+              <input type="checkbox" name="workContent" value="Сантехнічні роботи"/> Сантехнічні роботи
+            </label>
+            <label class="filter-option" style="display: block;">
+              <input type="checkbox" name="workContent" value="Газомонтажні роботи"/> Газомонтажні роботи
+            </label>
+            <label class="filter-option" style="display: block;">
+              <input type="checkbox" name="workContent" value="Оздоблювальні роботи"/> Оздоблювальні роботи
+            </label>
+            <label class="filter-option" style="display: block;">
+              <input type="checkbox" name="workContent" value="Будівельно-конструктивні роботи"/> Будівельно-конструктивні роботи
+            </label>
+          </div>
+        </div>
+      </div>
+    </form>
+  </aside>
+  <aside class="sidebar" id="filterPanel" style="display: none;">
+    <form method="post" action="/Buildstore/catalog/search">
+      <input class="search-input" placeholder="Пошук за назвою чи кодом..." type="text" name="searchQuery" />
+      <button style="margin-top:10px;" type="submit">Пошук</button>
+    <div class="section">
+<h3>Ціна (діапазон)</h3>
+<label>Від:
+  <input id="minPrice" max="5000" min="100" onchange="updatePriceRange()" step="50" type="number" value="500"/>
+</label>
+<label>До:
+  <input id="maxPrice" max="5000" min="100" onchange="updatePriceRange()" step="50" type="number" value="1200"/>
+</label>
+<div class="range-output" id="priceOutput">від 500 до 1200 грн</div>
+</div>
+    <div class="section">
+      <h3>Основа матеріалу</h3>
+      <label class="option">
+        <input type="checkbox" name="materialBase" value="Цементна"/> Цементна
+      </label>
+      <label class="option">
+        <input type="checkbox" name="materialBase" value="Полімерна"/> Полімерна
+      </label>
+      <label class="option">
+        <input type="checkbox" name="materialBase" value="Мінеральна"/> Мінеральна
+      </label>
+      <label class="option">
+        <input type="checkbox" name="materialBase" value="Металева"/> Металева
+      </label>
+    </div>
+    <div class="section">
+    <h3>Товщина матеріалу (мм)</h3>
+    <label class="option"><input type="checkbox"/> 10</label>
+    <label class="option"><input type="checkbox"/> 25</label>
+    <label class="option"><input type="checkbox"/> 50</label>
+    <label class="option"><input type="checkbox"/> 100</label>
+    </div>
+    <div class="section">
+    <h3>Виробник</h3>
+    <label class="option"><input type="checkbox"/> Knauf</label>
+    <label class="option"><input type="checkbox"/> Ceresit</label>
+    <label class="option"><input type="checkbox"/> УкрЦемент</label>
+    <label class="option"><input type="checkbox"/> ЛьвівБудМат</label>
+    </div>
+    <div class="section">
+    <h3>Клас міцності</h3>
+    <label class="option"><input type="checkbox"/> B10</label>
+    <label class="option"><input type="checkbox"/> B15</label>
+    <label class="option"><input type="checkbox"/> B20</label>
+    <label class="option"><input type="checkbox"/> B25</label>
+    </div>
+    <div class="section">
+    <h3>Щільність (кг/м³)</h3>
+    <label class="option"><input type="checkbox"/> 50–80</label>
+    <label class="option"><input type="checkbox"/> 100–150</label>
+    <label class="option"><input type="checkbox"/> 200–300</label>
+    </div>
+
+</form>
+</aside>
+  <section class="results" th:if="${products}">
+    <h2>Підібрані матеріали</h2>
+    <div class="item" th:each="product : ${products}">
+      <h4 th:text="${product.name}"></h4>
+      <div class="content-row">
+        <p>
+          <span th:text="${product.description}"></span><br/>
+          Ціна: <span th:text="${product.price}"></span> грн.
+        </p>
+        <a class="details-button" href="#">Переглянути деталі</a>
+      </div>
+    </div>
+  </section>
+  <section class="results"  th:if="${products == null}">
+    <h2>Підібрані матеріали</h2>
+    <div class="item">
+      <h4>Мінеральна плита фасадна 25мм, 110 кг/м³</h4>
+      <div class="content-row">
+        <p>Мінеральна основа, клас міцності B15. Виробник: Ceresit. Підходить для утеплення стін. Ціна: 890 грн.</p>
+        <a class="details-button" href="#">Переглянути деталі</a>
+      </div>
+    </div>
+    <div class="item">
+      <h4>Утеплювач Ceresit мінеральний, 25мм</h4>
+      <div class="content-row">
+        <p>Мінеральна основа, клас міцності B15. Підвищена вогнестійкість. Ціна: 940 грн.</p>
+        <a class="details-button" href="#">Переглянути деталі</a>
+      </div>
+    </div>
+    <div class="item">
+      <h4>Фасадна теплоізоляція 25мм, Ceresit</h4>
+      <div class="content-row">
+        <p>Мінеральна основа, клас міцності B15. Для зовнішніх робіт. Ціна: 1150 грн.</p>
+        <a class="details-button" href="#">Переглянути деталі</a>
+      </div>
+    </div>
+    <div class="item">
+      <h4>Теплоізоляційна мінеральна панель 25мм</h4>
+      <div class="content-row">
+        <p>Мінеральна основа, клас міцності B15. Виробник: Ceresit. Рекомендована для багатошарових фасадів. Ціна: 990 грн.</p>
+        <a class="details-button" href="#">Переглянути деталі</a>
+      </div>
+    </div>
+    <div class="item">
+      <h4>Плита утеплююча 25мм, 120 кг/м³</h4>
+      <div class="content-row">
+        <p>Мінеральна основа, клас міцності B15. Виробник: Ceresit. Ідеально для утеплення фасаду. Ціна: 970 грн.</p>
+        <a class="details-button" href="#">Переглянути деталі</a>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

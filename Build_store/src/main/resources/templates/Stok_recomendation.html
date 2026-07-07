@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Складські залишки</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 0;
+      background-color: #f2f2f2;
+    }
+    header {
+      background-color: #003f5c;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    nav {
+            background-color: #4b86b4;
+            display: flex;
+            justify-content: center;
+            padding: 10px;
+        }
+    nav a {
+        color: white;
+        text-decoration: none;
+        margin: 0 15px;
+        font-weight: bold;
+    }
+        
+    main {
+      display: flex;
+      padding: 30px;
+    }
+    .sidebar {
+      width: 320px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    .section {
+      margin-bottom: 30px;
+    }
+    .section h3 {
+      font-size: 16px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 5px;
+    }
+    .option {
+      display: block;
+      margin: 6px 0;
+      font-size: 14px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 20px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    .table-container {
+      flex: 1;
+      margin-left: 30px;
+      background: white;
+      padding: 20px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #ccc;
+      text-align: left;
+    }
+    th {
+      background-color: #f0f0f0;
+    }
+    .low-stock {
+      background-color: #ffe5e5;
+    }
+    .details-btn {
+      padding: 6px 12px;
+      background-color: #005b94;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .details-btn:hover {
+      background-color: #00406d;
+    }
+
+    .breadcrumb a {
+  color: #000;
+  text-decoration: none;
+  font-weight: 500;
+  }
+
+  .breadcrumb a:hover {
+    text-decoration: underline;
+  }
+
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Адміністрування складу</h1>
+  <p>Оберіть характеристики товарів або скористайтесь пошуком</p>
+</header>
+
+<nav>
+  <a href="/Buildstore">Головна</a>
+  <a href="/Buildstore/catalog">Каталог товарів</a>
+  <div th:if="${isAdmin}">
+    <a href="/Buildstore/admin/stock">Адміністрування складу</a>
+  </div>
+  <div th:if="${isAdmin}">
+    <a href="/Buildstore/admin/stock">Адміністрування замовлень</a>
+  </div>
+  <div th:if="${isAdmin}">
+    <a href="/Buildstore/admin/stock">Адміністрування товарних позицій</a>
+  </div>
+  <div th:if="${isRegistratedUser}">
+    <a href="/Buildstore/logout">Вийти</a>
+  </div>
+</nav>
+
+<main>
+  <aside class="sidebar">
+    <div style="display: flex; justify-content: center; align-items: center; gap: 10px;">
+      <input type="text" class="search-input" placeholder="Пошук за назвою чи кодом..." style="height: 25px;">
+      <button type="submit" style="height: 25px; justify-content: center; padding: 0 15px;">Пошук</button>
+    </div>
+    <!--<div class="breadcrumb">
+      <a href="#">Будівельні матеріали</a> &nbsp;•&nbsp;
+      <a href="#">Будівельні суміші та блоки</a> &nbsp;•&nbsp;
+      <span>Матеріали для стін та утеплення</span>
+    </div>-->
+
+    <div class="section">
+      <h3>Основа матеріалу</h3>
+      <label class="option"><input type="checkbox"> Цементна</label>
+      <label class="option"><input type="checkbox"> Полімерна</label>
+      <label class="option"><input type="checkbox"> Мінеральна</label>
+      <label class="option"><input type="checkbox"> Металева</label>
+    </div>
+
+    <div class="section">
+      <h3>Товщина матеріалу (мм)</h3>
+      <label class="option"><input type="checkbox"> 10</label>
+      <label class="option"><input type="checkbox"> 25</label>
+      <label class="option"><input type="checkbox"> 50</label>
+      <label class="option"><input type="checkbox"> 100</label>
+    </div>
+
+    <div class="section">
+      <h3>Клас міцності</h3>
+      <label class="option"><input type="checkbox"> B10</label>
+      <label class="option"><input type="checkbox"> B15</label>
+      <label class="option"><input type="checkbox"> B20</label>
+      <label class="option"><input type="checkbox"> B25</label>
+    </div>
+
+    <div class="section">
+      <h3>Ціна (до)</h3>
+      <input type="range" min="100" max="5000" step="50" value="1000" oninput="document.getElementById('priceValue').innerText=this.value + ' грн'">
+      <div id="priceValue" style="margin-top: 5px; font-weight: bold;">1000 грн</div>
+    </div>
+  </aside>
+
+  <section class="table-container">
+    <h2>Інформація про будматеріали</h2>
+    <table>
+      <thead>
+      <tr>
+        <th>Назва</th>
+        <th>Кількість на складі</th>
+        <th>Одиниці виміру</th>
+        <th>Прогноз мінімуму (на наступний місяць)</th>
+        <th>Дія</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:each="product : ${products}">
+        <td th:text="${product.name}">Назва товару</td>
+        <td th:text="${product.quantity}">Кількість</td>
+        <td th:text="${product.unitName}">Одиниці виміру</td>
+        <td th:text="${product.forecast}">Прогноз</td>
+        <td>
+          <a th:href="@{/admin/stock/details/{id}(id=${product.id})}" class="details-btn">Детальніше</a>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+</body>
+</html>

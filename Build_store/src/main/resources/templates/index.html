@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Головна - Система Будівельних Товарів</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+        }
+        header {
+            background-color: #2a4d69;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        nav {
+            background-color: #4b86b4;
+            display: flex;
+            justify-content: center;
+            padding: 10px;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin: 0 15px;
+            font-weight: bold;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+        main {
+            padding: 30px;
+            text-align: center;
+        }
+        .cta-buttons {
+            margin-top: 30px;
+        }
+        .cta-buttons a {
+            text-decoration: none;
+            color: white;
+            background-color: #63ace5;
+            padding: 10px 20px;
+            margin: 10px;
+            border-radius: 5px;
+            display: inline-block;
+        }
+        .cta-buttons a:hover {
+            background-color: #3c8dbc;
+        }
+        footer {
+            text-align: center;
+            padding: 20px;
+            background-color: #ddd;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="site-title">
+        <h1>Система Будівельних Товарів</h1>
+        <p>Ласкаво просимо до нашого онлайн-магазину!</p>
+    </div>
+    <div th:if="${!isRegistratedUser}">
+        <form class="auth-form" th:action="@{/login}" method="post" style="margin-top: 20px;">
+            <input type="text" name="username" placeholder="Логін" required>
+            <input type="password" name="password" placeholder="Пароль" required>
+            <input type="submit" value="Увійти">
+            <input type="submit" value="Реєстрація">
+        </form>
+    </div>
+</header>
+
+<nav>
+    <a href="/Buildstore">Головна</a>
+    <a href="/Buildstore/catalog">Каталог товарів</a>
+    <div th:if="${isAdmin}">
+        <a href="/Buildstore/admin/stock">Адміністрування складу</a>
+    </div>
+    <div th:if="${isAdmin}">
+        <a href="/Buildstore/admin/stock">Адміністрування замовлень</a>
+    </div>
+    <div th:if="${isAdmin}">
+        <a href="/Buildstore/admin/stock">Адміністрування товарних позицій</a>
+    </div>
+    <div th:if="${isRegistratedUser}">
+        <a href="/Buildstore/logout">Вийти</a>
+    </div>
+</nav>
+
+<main>
+    <h2>Знайдіть усе для будівництва в одному місці</h2>
+    <p>Ознайомтесь з нашим широким асортиментом будівельних матеріалів.</p>
+
+    <div class="cta-buttons">
+        <a href="/Buildstore/catalog">Переглянути каталог</a>
+    </div>
+</main>
+
+<div style="position: absolute; top: 250px; right: 30px; width: 300px; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1);"
+     th:if="${session.user != null and session.user.registratedUser}">
+    <h3>Особистий кабінет</h3>
+    <div th:if="${session.user.admin}">
+        <p><strong>Роль:</strong> Адміністратор</p>
+        <p><strong>Ім'я:</strong> Адмін Іванович</p>
+        <p><strong>Email:</strong> admin@example.com</p>
+        <p><strong>Телефон:</strong> +380 99 999 9999</p>
+    </div>
+    <div th:if="${!session.user.admin}">
+        <p><strong>Роль:</strong> Зареєстрований користувач</p>
+        <p><strong>Ім'я:</strong> Петро Користувач</p>
+        <p><strong>Email:</strong> petro.kor@example.com</p>
+        <p><strong>Телефон:</strong> +380 67 111 2222</p>
+    </div>
+</div>
+<footer>
+
+
+</footer>
+
+</body>
+</html>

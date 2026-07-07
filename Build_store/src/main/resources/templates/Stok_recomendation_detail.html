@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"/>
+  <title>Деталі товару</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  body {
+    font-family: sans-serif;
+    margin: 0;
+    background-color: #f2f2f2;
+  }
+  header {
+    background-color: #003f5c;
+    color: white;
+    padding: 20px;
+    text-align: center;
+  }
+  nav {
+    background-color: #4b86b4;
+    display: flex;
+    justify-content: center;
+    padding: 10px;
+  }
+  nav a {
+    color: white;
+    text-decoration: none;
+    margin: 0 15px;
+    font-weight: bold;
+  }
+  main {
+    padding: 30px;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    gap: 30px;
+    align-items: flex-start;
+  }
+  .info-box {
+    background: #fff;
+    padding: 20px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    width: 320px;
+    box-sizing: border-box;
+  }
+  .info-box p {
+    margin: 8px 0;
+    font-size: 15px;
+  }
+  .info-box p strong {
+    color: #003f5c;
+  }
+  .chart-container {
+    background: #fff;
+    padding: 20px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    width: 800px;
+    box-sizing: border-box;
+  }
+  h2 {
+    color: #003f5c;
+    margin-bottom: 15px;
+  }
+  canvas {
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Детальна інформація про товар</h1>
+</header>
+<nav>
+  <a href="/Buildstore">Головна</a>
+  <a href="/Buildstore/catalog">Каталог товарів</a>
+  <div th:if="${isAdmin}">
+    <a href="/Buildstore/admin/stock">Адміністрування складу</a>
+  </div>
+  <div th:if="${isAdmin}">
+    <a href="/Buildstore/admin/stock">Адміністрування замовлень</a>
+  </div>
+  <div th:if="${isAdmin}">
+    <a href="/Buildstore/admin/stock">Адміністрування товарних позицій</a>
+  </div>
+  <div th:if="${isRegistratedUser}">
+    <a href="/Buildstore/logout">Вийти</a>
+  </div>
+</nav>
+
+<main>
+<div class="info-box">
+  <h2 th:text="${product.name}">Назва товару</h2>
+  <p th:text="${product.description}">Опис товару</p>
+  <p>Ціна: <span th:text="${product.price}">0</span> грн</p>
+  <p>Кількість на складі: <span th:text="${product.quantity}">0</span> <span th:text="${product.unitName}">шт</span></p>
+  <p>Прогнозований обсяг продажу: <span th:text="${forecast}">0</span> <span th:text="${product.unitName}">шт</span></p>
+  <h3>Характеристики:</h3>
+  <table>
+    <thead>
+    <tr>
+      <th>Назва характеристики</th>
+      <th>Значення</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="attribute : ${attributes}">
+      <td th:text="${attribute.ParametersName}">Назва характеристики</td>
+      <td th:text="${attribute.value}">Значення</td>
+    </tr>
+    </tbody>
+  </table>
+  <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 10px; margin-top: 10px;">
+    <div>
+      <label for="period-select"><strong>Оберіть період прогнозу:</strong></label><br/>
+      <select id="period-select" name="period">
+        <option value="month">Місяць</option>
+        <option value="quarter">Квартал</option>
+        <option value="halfyear">Півріччя</option>
+        <option value="year">Рік</option>
+      </select>
+    </div>
+  <form th:action="@{/admin/stock/details/{id}(id=${product.id})}" method="get">
+    <label for="periodsCount"><strong>Кількість періодів для прогнозу:</strong></label><br/>
+      <input type="number" id="periodsCount" name="periodsCount" th:value="${periodsCount}" min="1" max="10" style=" width: 60px;">
+    <button type="submit" >Оновити прогноз</button>
+  </form>
+</div>
+  <div>
+    <a th:href="@{/admin/stock}">← Назад до списку</a>
+  </div>
+</div>
+<div class="chart-container">
+<h2>Продажі за попередні роки та прогноз</h2>
+<canvas height="400" id="salesChart" width="800"></canvas>
+</div>
+</main>
+<script th:inline="javascript">
+  const years = /*[[${years}]]*/ [];
+  const sales = /*[[${sales}]]*/ [];
+  const forecast = /*[[${forecast}]]*/ 0;
+  const intercept = /*[[${intercept}]]*/ 0;
+
+  // Далі йде твій код
+  const ctx = document.getElementById('salesChart').getContext('2d');
+
+  // Прогнозований рік
+  const forecastYear = Math.max(...years) + 1;
+
+  // Підготовка історичних продажів (без прогнозу)
+  const salesData = years.map((year, idx) => ({
+    x: year,
+    y: sales[idx]
+  }));
+
+  // Лінійна регресія: 2 точки
+  const trendData = [
+    { x: years[0], y: intercept },
+    { x: forecastYear, y: forecast }
+  ];
+
+  // Прогнозована точка (зелена)
+  const forecastPoint = [{ x: forecastYear, y: forecast }];
+
+  const chart = new Chart(ctx, {
+    type: 'scatter',  // scatter — для вільного x/y
+    data: {
+      datasets: [
+        {
+          label: 'Продажі (шт)',
+          data: salesData,
+          borderColor: '#0074D9',
+          backgroundColor: 'rgba(0, 116, 217, 0.1)',
+          fill: true,
+          showLine: true,
+          spanGaps: true,
+          pointBackgroundColor: '#0074D9',
+          tension: 0
+        },
+        {
+          label: 'Лінійна регресія',
+          data: trendData,
+          borderColor: 'orange',
+          borderWidth: 2,
+          borderDash: [5, 5],
+          showLine: true,
+          fill: false,
+          pointRadius: 0,
+          tension: 0
+        },
+        {
+          label: `Прогноз (${forecastYear})`,
+          data: forecastPoint,
+          borderColor: 'green',
+          backgroundColor: 'green',
+          pointRadius: 6,
+          showLine: false,
+          type: 'scatter'
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          display: true
+        }
+      },
+      scales: {
+        x: {
+          type: 'linear',
+          title: {
+            display: true,
+            text: 'Рік'
+          },
+          ticks: {
+            stepSize: 1,
+            precision: 0
+          }
+        },
+        y: {
+          beginAtZero: true,
+          title: {
+            display: true,
+            text: 'Обсяг продажів'
+          }
+        }
+      }
+    }
+  });
+</script>
+</body>
+</html>
